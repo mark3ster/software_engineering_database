@@ -16,7 +16,7 @@ def test_set_y_get(path):
 def test_write_in_file(path):
     db = Database(path)
     db.set("theme", "dark")
-    f = open(path, "r", encoding="utf-8")
+    f = open(os.path.join(path, "segment-000001.log"), "r", encoding="utf-8")
     contenido = f.read()
     f.close()
     assert contenido == "theme,dark\n"
@@ -135,7 +135,7 @@ def test_delete_adds_deleted_line(path):
     db = Database(path)
     db.set("a", "1")
     db.delete("a")
-    f = open(path, "r", encoding="utf-8")
+    f = open(os.path.join(path, "segment-000001.log"), "r", encoding="utf-8")
     contenido = f.read()
     f.close()
     # the old line is still there
@@ -192,7 +192,8 @@ def test_rebuild_index_empty_file(path):
 
 
 def test_rebuild_index_ignores_empty_lines(path):
-    f = open(path, "w", encoding="utf-8", newline="\n")
+    os.makedirs(path)
+    f = open(os.path.join(path, "segment-000001.log"), "w", encoding="utf-8", newline="\n")
     f.write("a,1\n\nb,2\nbroken line\nc,3\n")
     f.close()
     db = Database(path)
