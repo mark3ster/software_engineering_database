@@ -92,10 +92,52 @@ Requirements from customer feedback are in the [Product Backlog](backlog.md).
 ### Maximum segment size
 
 * The maximum size of a segment is **1048576 bytes (1 MiB)**.
-* If a write does not fit in the current segment, the segment is closed
-  and the write goes to a new one.
-* The size is measured in bytes. Files use `newline="\n"`, so a line break
-  is 1 byte in every operating system.
+* The size is measured in bytes, not in characters. We count the bytes of the UTF-8 text, so `ñ` is 2 bytes and 🎉 is 4 bytes.
+* Files are opened with `newline="\n"`, so a line break is always 1 byte, also in Windows.
+* If a write does not fit in the active segment, the segment is closed and the write goes to a new one.
+* If one single line is bigger than the maximum, it goes alone in its own segment.
+* The tests use a very small maximum size, so they do not need to write 1 MiB.
+
+### Segments
+
+* Only the active segment receives writes. A closed segment never changes.
+* Names are `segment-000001.log`, `segment-000002.log`, and so on. A segment is never renamed, because the index uses its name.
+* The index saves the segment and the position of the last line of each key.
+* `rebuild_index` reads the segments from the oldest to the newest, so the last line of a key still wins.
+
+### Merge rule
+
+* Each closed segment has a generation. A segment that was just closed is generation 0.
+* If the two newest closed segments have the same generation, they are merged into one segment of the next generation.
+* The active segment is never merged.
+* The merged segment keeps only the last line of each key.
+* A merged segment is named with its range, for example `segment-000003-000004.log`.
+* A tombstone (`key,__DELETED__`) can only be dropped if the merge includes the oldest segment. If not, the tombstone is copied to the result, because an older segment could still have that key and it would come back after a restart.
+* The merge is done in 4 steps:
+  1. Write the result in a temporary file and save it with `os.fsync`.
+  2. Use `os.replace` to give it the range name.
+  3. Delete the merged segments.
+  4. When the database starts, delete the temporary files and the segments that are already inside a range.
+* After a merge, `get` and `list` must give the same results as before.
+
+Example with 4 entries per segment (generation in brackets):
+
+```
+segment-000001.log (0)  +  segment-000002.log (0)   ->  segment-000001-000002.log (1)
+segment-000003.log (0)  +  segment-000004.log (0)   ->  segment-000003-000004.log (1)
+segment-000001-000002.log (1)  +  segment-000003-000004.log (1)  ->  segment-000001-000004.log (2)
+```
+
+## Team framework
+
+We use **Scrum**, with short sprints. These are our answers to the four questions:
+
+* **Do the requirements change?** Yes. The project grows in phases and each phase brings new requirements, so we need to plan again every sprint.
+* **How much does a mistake cost?** Not much for the users, because it is a course project, but a broken commit stops the whole team. That is why no commit is pushed with failing tests.
+* **How many teams are there?** One team of four people. We also review the work of another team, and they review ours.
+* **Is there an external supervisor?** Yes, the professor checks the work in every delivery and gives us feedback.
+
+Because the requirements change and we are only one small team, Scrum fits better than a plan that is fixed from the start. In every sprint we do a planning, a review and a retrospective. The Scrum roles (product owner, Scrum Master and developers) change in each delivery, and each person has a role that they did not have in E1.
 
 ## Authors
 
