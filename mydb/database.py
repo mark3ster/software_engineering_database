@@ -5,6 +5,29 @@ class Database:
         self.rebuild_index()
 
 
+    def check_key(self, key):
+        if key == "" or "," in key or "\n" in key:
+            raise ValueError("Invalid key")
+
+    def check_value(self, value):
+        if "\n" in value or value == "__DELETED__":
+            raise ValueError("Invalid value")
+
+    def append_line(self, line):
+        f = open(self.path, "a", encoding="utf-8", newline="\n")
+        position = f.tell()
+        f.write(line)
+        f.close()
+        return position
+
+    def read_line(self, position):
+        f = open(self.path, "r", encoding="utf-8", newline="\n")
+        f.seek(position)
+        line = f.readline()
+        f.close()
+        return line
+
+
     def rebuild_index(self):
         self.index = {}
         try:
@@ -30,37 +53,26 @@ class Database:
         f.close()
 
     def set(self, key, value):
-        if key == "" or "," in key or "\n" in key:
-            raise ValueError("Invalid key")
-        if "\n" in value or value == "__DELETED__":
-            raise ValueError("Invalid value")
+        self.check_key(key)
+        self.check_value(value)
 
-        f = open(self.path, "a", encoding="utf-8", newline="\n")
-        position = f.tell()
-        f.write(key + "," + value + "\n")
-        f.close()
+        position = self.append_line(key + "," + value + "\n")
         self.index[key] = position
 
     def get(self, key):
         result = None
         if key in self.index:
-            f = open(self.path, "r", encoding="utf-8", newline="\n")
-            f.seek(self.index[key])
-            line = f.readline()
-            f.close()
+            line = self.read_line(self.index[key])
             line = line.rstrip("\n")
             result = line.split(",", 1)[1]
         return result
 
     def delete(self, key):
-        if key == "" or "," in key or "\n" in key:
-            raise ValueError("Invalid key")
+        self.check_key(key)
 
         # the file is append-only, so we add a line that says it is deleted
         if key in self.index:
-            f = open(self.path, "a", encoding="utf-8", newline="\n")
-            f.write(key + ",__DELETED__\n")
-            f.close()
+            self.append_line(key + ",__DELETED__\n")
             del self.index[key]
 
 
