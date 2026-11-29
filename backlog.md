@@ -37,9 +37,20 @@ Requirements:
 | #24 | Documentation consistency |
 | #25 | Whitespace preservation |
 
-## Phase 2 (segments)
+## Phase 2 (segments and merge)
 
-The idea of phase 2 is that the file cannot grow forever. When a file gets too big we close it and start a new one (a "segment"). The rest of the database has to keep working like before.
+The idea of phase 2 is that the file cannot grow forever. When a file gets too big we close it and start a new one (a "segment"). Later we merge the closed segments to throw away old values. The rest of the database has to keep working like before.
+
+Some words we use:
+* **Active segment**: the only segment where we write.
+* **Closed segment**: a full segment. It never changes.
+* **Generation**: how many times the data of a segment was merged. A new closed segment is generation 0.
+
+### Sprint goal
+
+(Draft, we have to check it in the sprint planning)
+
+> At the end of the sprint, the database closes full segments, `get` finds keys in old segments and the 32 tests from E1 still pass.
 
 ### Must have
 
@@ -47,17 +58,19 @@ The idea of phase 2 is that the file cannot grow forever. When a file gets too b
 As a team member, I want the maximum size of a segment written in the README, so that it is a requirement and not something hidden in the code.
 * The README says the unit (bytes) and the number.
 * The README says what happens when a write does not fit.
+* The README says that a line break is 1 byte because we open the files with `newline="\n"` (in Windows it would be 2 bytes otherwise).
 
 **US2. Close the segment when it is full**
 As a user, I want the database to start a new file when the current one is full, so that files do not grow forever.
 * If the segment is at the maximum size, `set` and `delete` write in a new segment.
 * A closed segment is never written again.
 * Segments have names with a number, for example `data.1.db` and `data.2.db`.
+* A segment is never renamed, because the index uses the name.
 
 **US3. `get` works in closed segments**
 As a user, I want `get` to find values in old segments, so that I do not lose data when a segment closes.
 * `self.index` saves the segment and the position of each key.
-* `get` jumps to the position, it does not read the whole file.
+* `get` looks in the index once and jumps to that position, it does not read the whole file.
 * `get` of a key that does not exist still returns `None`.
 
 **US4. Rebuild the index in order**
@@ -81,19 +94,53 @@ As a team, we want the 32 tests from E1 to keep passing, so that we do not break
 As a team, we want tests (arrange, act, assert) for the segments, so that the new code is protected.
 * There are tests for closing a segment, for `get` in a closed segment and for the ordered rebuild.
 * Every bug we fix in this phase has a regression test. We write the test first and see it fail.
+* The tests do not depend on an exact number of bytes without thinking about the line breaks.
 
 ### Should have
 
 **US8. Merge rule in the README**
 As a team member, I want the merge rule written as a requirement, so that everybody knows what a merge keeps and what it drops.
-* The README says that only the newest value of each key is kept.
-* The README says when a tombstone can be dropped (only if no older segment has that key).
+* The README says that the merge keeps only the newest value of each key.
+* The README explains the generations: if the two newest closed segments have the same generation, they are merged into one of the next generation.
+* The README explains the range names, for example `segment-000003-000004.log`.
+* The README says when a tombstone can be dropped: only if the merge includes the oldest segment. If not, the tombstone is copied to the result.
 
 **US9. Merge closed segments**
 As a user, I want to merge closed segments, so that the database uses less disk.
+* We use the generation rule: if the two newest closed segments have the same generation, we merge them into one of the next generation.
+* The merged segment is named with its range, for example `segment-000003-000004.log`.
 * After a merge, `get` and `list` give the same results as before.
-* The segment that is being written is never merged.
-* The merged data goes to a new segment and old files are not edited.
+* The active segment is never merged.
+* The merged data goes to a new file and the old files are not edited.
+* We can check the result with the paper example from the slides (4 entries per segment).
+
+**US11. Remove old segments after a merge** (was Could, now Must)
+As a user, I want the old segments to be deleted after a merge, so that the disk really gets smaller.
+* The merged segment is fully written before the old ones are deleted.
+* The old segments are deleted only after the merged file has its final name.
+* The index points to the merged segment after the merge.
+
+**US13. Regression test for tombstones** (new)
+As a team, we want a test for deleted keys and merges, so that a deleted key does not come back.
+* The test deletes a key, merges, restarts the database and checks that the key does not exist.
+* We write the test first and see it fail before we fix the code.
+* The test also checks that a tombstone is copied when the merge does not include the oldest segment.
+
+**US14. Team framework in the README** (new)
+As a team member, I want the README to say which framework we use and why, so that the choice is written down.
+* The README answers the four questions: do the requirements change? how much does a mistake cost? how many teams are there? is there an external supervisor?
+* The README says why we use Scrum (or the framework we choose) with those answers.
+* The README says the Scrum roles for E2 (each person has a role that they did not have in E1).
+
+**US15. Safe merge and cleanup at start** (new)
+As a user, I want the merge to be safe if the program stops in the middle, so that I do not lose data.
+* Step 1: the result is written in a temporary file and saved with `os.fsync`.
+* Step 2: `os.replace` gives the temporary file its range name.
+* Step 3: the merged segments are deleted.
+* Step 4: when the database starts, it deletes the temporary files and the segments that are already inside a range.
+* There is a test that leaves a temporary file and an old segment and checks that they are cleaned at start.
+
+### Should have
 
 **US10. Segment size as a parameter**
 As a developer, I want to choose the maximum size when I create the `Database`, so that the tests can use very small segments.
@@ -102,12 +149,13 @@ As a developer, I want to choose the maximum size when I create the `Database`, 
 
 ### Could have
 
-**US11. Remove old segments after a merge**
-* The new merged segment is fully written before the old ones are deleted.
-* A temporary file left from a failed merge is ignored when the database starts.
-
 **US12. Number of segments**
 * There is a method or attribute that tells how many segments exist (useful for tests).
+
+**US16. Sorted segments (optional)**
+As a team, we may want sorted segments with a table in memory and a sparse index.
+* This changes the file format, so we decide it before we program the merge.
+* If we do not have time, it stays out of E2.
 
 ### Won't have (this phase)
 * Hint files or snapshots of the index.
