@@ -1,17 +1,76 @@
+import os
+
+
 class Database:
-    def __init__(self, path="data.db"):
+    def __init__(self, path="data", max_segment_size=1048576):
+        # path is a folder now, the segments are inside
         self.path = path
-        self.index = {}  # key
+        self.max_segment_size = max_segment_size
+        self.index = {}  # key -> (segment, position)
         self.rebuild_index()
 
 
-    def rebuild_index(self):
-        self.index = {}
-        try:
-            # newline="\n" so a line break is always 1 byte
-            f = open(self.path, "r", encoding="utf-8", newline="\n")
-        except FileNotFoundError:
-            return
+    def check_key(self, key):
+        if key == "" or "," in key or "\n" in key:
+            raise ValueError("Invalid key")
+
+    def check_value(self, value):
+        if "\n" in value or value == "__DELETED__":
+            raise ValueError("Invalid value")
+
+    def segment_path(self, name):
+        return os.path.join(self.path, name)
+
+    def segment_names(self):
+        names = []
+        if not os.path.exists(self.path):
+            return names
+        for name in os.listdir(self.path):
+            if name.startswith("segment-") and name.endswith(".log"):
+                names.append(name)
+        # 6 digits in the number, so sorting the names is enough
+        names.sort()
+        return names
+
+    def append_line(self, name, line):
+        f = open(self.segment_path(name), "a", encoding="utf-8", newline="\n")
+        position = f.tell()
+        f.write(line)
+        f.close()
+        return position
+
+    def read_line(self, name, position):
+        f = open(self.segment_path(name), "r", encoding="utf-8", newline="\n")
+        f.seek(position)
+        line = f.readline()
+        f.close()
+        return line
+
+    def choose_segment(self, line):
+        names = self.segment_names()
+        if names == []:
+            os.makedirs(self.path, exist_ok=True)
+            return "segment-000001.log"
+
+        last = names[-1]
+        size = os.path.getsize(self.segment_path(last))
+        # bytes, not characters (ñ is 2 bytes)
+        line_size = len(line.encode("utf-8"))
+        # if the segment is empty the line goes there even if it is too big
+        if size > 0 and size + line_size > self.max_segment_size:
+            number = int(last[8:14]) + 1
+            return "segment-" + str(number).zfill(6) + ".log"
+        return last
+
+    def write_line(self, line):
+        name = self.choose_segment(line)
+        position = self.append_line(name, line)
+        return (name, position)
+
+
+    def read_segment(self, name):
+        # newline="\n" so a line break is always 1 byte
+        f = open(self.segment_path(name), "r", encoding="utf-8", newline="\n")
 
         # tell() does not work with "for line in f", so we use readline()
         position = 0
@@ -24,43 +83,38 @@ class Database:
                     if key in self.index:
                         del self.index[key]
                 else:
-                    self.index[key] = position
+                    self.index[key] = (name, position)
             position = f.tell()
             line = f.readline()
         f.close()
 
-    def set(self, key, value):
-        if key == "" or "," in key or "\n" in key:
-            raise ValueError("Invalid key")
-        if "\n" in value or value == "__DELETED__":
-            raise ValueError("Invalid value")
+    def rebuild_index(self):
+        self.index = {}
+        # oldest segment first, so the last line of a key wins
+        for name in self.segment_names():
+            self.read_segment(name)
 
-        f = open(self.path, "a", encoding="utf-8", newline="\n")
-        position = f.tell()
-        f.write(key + "," + value + "\n")
-        f.close()
-        self.index[key] = position
+    def set(self, key, value):
+        self.check_key(key)
+        self.check_value(value)
+
+        self.index[key] = self.write_line(key + "," + value + "\n")
 
     def get(self, key):
         result = None
         if key in self.index:
-            f = open(self.path, "r", encoding="utf-8", newline="\n")
-            f.seek(self.index[key])
-            line = f.readline()
-            f.close()
+            name, position = self.index[key]
+            line = self.read_line(name, position)
             line = line.rstrip("\n")
             result = line.split(",", 1)[1]
         return result
 
     def delete(self, key):
-        if key == "" or "," in key or "\n" in key:
-            raise ValueError("Invalid key")
+        self.check_key(key)
 
-        # the file is append-only, so we add a line that says it is deleted
+        # the files are append-only, so we add a line that says it is deleted
         if key in self.index:
-            f = open(self.path, "a", encoding="utf-8", newline="\n")
-            f.write(key + ",__DELETED__\n")
-            f.close()
+            self.write_line(key + ",__DELETED__\n")
             del self.index[key]
 
 
