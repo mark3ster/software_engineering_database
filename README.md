@@ -39,6 +39,8 @@ Meeting: Monday,room 4
 - Spaces are kept, so `"  a"` and `"a"` are different keys.
 - The file uses UTF-8, so `ñ`, `Привет` and 🎉 work.
 
+If the program stops in the middle of a write, the last line has no line break. That line is removed when the database starts.
+
 ## Usage
 
 The database is a class (`Database`) and everything is done with its methods.
