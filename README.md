@@ -48,7 +48,7 @@ The database is a class (`Database`) and everything is done with its methods.
 ```python
 from mydb.database import Database
 
-db = Database("data.db")
+db = Database("data")   # a folder, the segments are saved inside
 db.set("theme", "dark")
 print(db.get("theme"))   # dark
 print(db.list())         # {'theme': 'dark'}
@@ -79,7 +79,7 @@ No commit should be pushed if a test fails. GitHub Actions runs the tests on eve
 
 ## Limitations
 
-- The file keeps growing because old lines are never removed (no compaction yet). Overwriting or deleting a key adds a new line.
+- Old lines are only removed when two closed segments are merged, so the active segment can still have old values.
 - All keys must fit in memory because of the index.
 - When the program starts, `rebuild_index` reads the whole file, so it can be slow with a big file.
 - If two `Database` objects use the same file, one does not see the changes of the other until we call `rebuild_index()`.
@@ -121,6 +121,7 @@ Requirements from customer feedback are in the [Product Backlog](backlog.md).
   3. Delete the merged segments.
   4. When the database starts, delete the temporary files and the segments that are already inside a range.
 * After a merge, `get` and `list` must give the same results as before.
+* We do not save the generation: a segment of generation g has 2^g small segments inside, so we get it from the range in the name (`segment-000001-000004.log` has 4, so it is generation 2).
 
 Example with 4 entries per segment (generation in brackets):
 
