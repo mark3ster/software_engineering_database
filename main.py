@@ -1,6 +1,7 @@
 from mydb.database import Database
  
-db = Database("datos.db")
+# the database is a folder now, the segments are inside "datos"
+db = Database("datos")
  
 # read the values that are already saved
 print("theme:", db.get("theme"))
