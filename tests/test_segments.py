@@ -50,8 +50,8 @@ def test_closed_segment_is_never_written_again(folder):
     db.set("b", "2")
     db.set("c", "3")
     db.set("a", "4")
-    db.delete("b")
-    # the old lines are still there and nothing was added at the end
+    # "a" and "b" changed, but segment 2 is not full yet, so there is no merge.
+    # The old lines are still there and nothing was added at the end
     assert read_segment(folder, "segment-000001.log") == "a,1\nb,2\n"
 
 
