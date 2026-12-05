@@ -1,9 +1,17 @@
+import os
+
 from mydb.database import Database
- 
-# the database is a folder now, the segments are inside "datos"
-db = Database("datos")
- 
-# read the values that are already saved
+
+# the folder "datos" is next to main.py, so it works from any folder.
+# It is created when the program runs, so it is not in git
+folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos")
+db = Database(folder)
+
+# write the values first, so the example works with an empty folder
+db.set("theme", "dark")
+db.set("language", "English")
+
+# read the values that are saved
 print("theme:", db.get("theme"))
 print("language:", db.get("language"))
  
