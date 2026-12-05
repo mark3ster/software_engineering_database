@@ -88,10 +88,27 @@ class Database:
             line = f.readline()
         f.close()
 
+    def remove_half_written_line(self, name):
+        # a line without "\n" at the end comes from a write that was cut,
+        # we remove it so the next write is not glued to it.
+        # Binary mode because the cut can be in the middle of a character
+        with open(self.segment_path(name), "rb+") as f:
+            content = f.read()
+            if content.endswith(b"\n"):
+                return
+            # rfind gives -1 if there is no complete line, so the size is 0
+            f.truncate(content.rfind(b"\n") + 1)
+            f.flush()
+            os.fsync(f.fileno())
+
     def rebuild_index(self):
         self.index = {}
+        names = self.segment_names()
+        # only the last segment receives writes, so only it can be cut
+        if names:
+            self.remove_half_written_line(names[-1])
         # oldest segment first, so the last line of a key wins
-        for name in self.segment_names():
+        for name in names:
             self.read_segment(name)
 
     def set(self, key, value):
