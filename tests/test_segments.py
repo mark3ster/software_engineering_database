@@ -50,9 +50,21 @@ def test_closed_segment_is_never_written_again(folder):
     db.set("b", "2")
     db.set("c", "3")
     db.set("a", "4")
-    db.delete("b")
-    # the old lines are still there and nothing was added at the end
+    # "a" changed, but segment 2 is not full yet, so there is no merge.
+    # The old lines are still there and nothing was added at the end
     assert read_segment(folder, "segment-000001.log") == "a,1\nb,2\n"
+
+
+def test_delete_only_writes_in_active_segment(folder):
+    # 20 bytes: segment 1 has 5 lines, and the tombstone (14 bytes)
+    # fits in segment 2, so no new segment is opened and there is no merge
+    db = Database(folder, max_segment_size=20)
+    for key in ["a", "b", "c", "d", "e", "f"]:
+        db.set(key, "1")
+    db.delete("b")
+    assert read_segment(folder, "segment-000001.log") == "a,1\nb,1\nc,1\nd,1\ne,1\n"
+    assert read_segment(folder, "segment-000002.log") == "f,1\nb,__DELETED__\n"
+    assert db.get("b") is None
 
 
 def test_size_is_in_bytes_not_characters(folder):
