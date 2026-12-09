@@ -1,6 +1,9 @@
 import os
+
 import pytest
+
 from mydb.database import Database
+
 
 # every test gets its own empty file (tmp_path is a new folder each time)
 @pytest.fixture
@@ -16,9 +19,8 @@ def test_set_y_get(path):
 def test_write_in_file(path):
     db = Database(path)
     db.set("theme", "dark")
-    f = open(os.path.join(path, "segment-000001.log"), "r", encoding="utf-8")
-    contenido = f.read()
-    f.close()
+    with open(os.path.join(path, "segment-000001.log"), "r", encoding="utf-8") as f:
+        contenido = f.read()
     assert contenido == "theme,dark\n"
 
 def test_get_no_existent_key(path):
@@ -135,9 +137,8 @@ def test_delete_adds_deleted_line(path):
     db = Database(path)
     db.set("a", "1")
     db.delete("a")
-    f = open(os.path.join(path, "segment-000001.log"), "r", encoding="utf-8")
-    contenido = f.read()
-    f.close()
+    with open(os.path.join(path, "segment-000001.log"), "r", encoding="utf-8") as f:
+        contenido = f.read()
     # the old line is still there
     assert contenido == "a,1\na,__DELETED__\n"
 
@@ -193,9 +194,8 @@ def test_rebuild_index_empty_file(path):
 
 def test_rebuild_index_ignores_empty_lines(path):
     os.makedirs(path)
-    f = open(os.path.join(path, "segment-000001.log"), "w", encoding="utf-8", newline="\n")
-    f.write("a,1\n\nb,2\nbroken line\nc,3\n")
-    f.close()
+    with open(os.path.join(path, "segment-000001.log"), "w", encoding="utf-8", newline="\n") as f:
+        f.write("a,1\n\nb,2\nbroken line\nc,3\n")
     db = Database(path)
     assert db.list() == {"a": "1", "b": "2", "c": "3"}
 

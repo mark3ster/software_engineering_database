@@ -19,9 +19,8 @@ def segment_names(folder):
 
 def write_file(folder, name, content):
     os.makedirs(folder, exist_ok=True)
-    f = open(os.path.join(folder, name), "w", encoding="utf-8", newline="\n")
-    f.write(content)
-    f.close()
+    with open(os.path.join(folder, name), "w", encoding="utf-8", newline="\n") as f:
+        f.write(content)
 
 
 def test_paper_example(folder):
@@ -48,9 +47,8 @@ def test_merge_keeps_last_value_and_next_number(folder):
 
     # Assert
     assert segment_names(folder) == ["segment-000001-000002.log", "segment-000003.log"]
-    f = open(os.path.join(folder, "segment-000001-000002.log"), encoding="utf-8")
-    assert f.read() == "a,8\n"
-    f.close()
+    with open(os.path.join(folder, "segment-000001-000002.log"), encoding="utf-8") as f:
+        assert f.read() == "a,8\n"
     assert db.get("a") == "8"
     assert Database(folder, max_segment_size=16).list() == {"a": "8", "b": "9"}
 
