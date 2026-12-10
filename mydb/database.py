@@ -59,6 +59,9 @@ class Database:
         with open(self.segment_path(name), "a", encoding="utf-8", newline="\n") as f:
             position = f.tell()
             f.write(line)
+            # without fsync the line can stay in the OS buffer and be lost in a power cut
+            f.flush()
+            os.fsync(f.fileno())
         return position
 
     def read_line(self, name, position):

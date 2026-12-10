@@ -85,3 +85,32 @@ def test_half_written_line_in_second_segment(folder):
 
     # Assert
     assert db.list() == {"a": "1", "b": "2"}
+
+
+
+
+def test_set_forces_the_line_to_disk(folder, monkeypatch):
+    # Arrange
+    db = Database(folder)
+    calls = []
+    monkeypatch.setattr(os, "fsync", calls.append)
+
+    # Act
+    db.set("theme", "dark")
+
+    # Assert
+    assert len(calls) == 1
+
+
+def test_delete_forces_the_tombstone_to_disk(folder, monkeypatch):
+    # Arrange
+    db = Database(folder)
+    db.set("theme", "dark")
+    calls = []
+    monkeypatch.setattr(os, "fsync", calls.append)
+
+    # Act
+    db.delete("theme")
+
+    # Assert
+    assert len(calls) == 1
