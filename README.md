@@ -131,6 +131,10 @@ segment-000003.log (0)  +  segment-000004.log (0)   ->  segment-000003-000004.lo
 segment-000001-000002.log (1)  +  segment-000003-000004.log (1)  ->  segment-000001-000004.log (2)
 ```
 
+## Why version 2.0.0
+
+In version 1.0 the database was one file, and `Database` received the path of that file (`data.db` by default). Now it receives a folder (`data` by default) with the segment files inside. Code and data from 1.0 do not work without changes, so this is a major version.
+
 ## Team framework
 
 We use **Scrum**, with short sprints. These are our answers to the four questions:
