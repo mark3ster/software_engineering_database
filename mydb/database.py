@@ -56,17 +56,15 @@ class Database:
         return names
 
     def append_line(self, name, line):
-        f = open(self.segment_path(name), "a", encoding="utf-8", newline="\n")
-        position = f.tell()
-        f.write(line)
-        f.close()
+        with open(self.segment_path(name), "a", encoding="utf-8", newline="\n") as f:
+            position = f.tell()
+            f.write(line)
         return position
 
     def read_line(self, name, position):
-        f = open(self.segment_path(name), "r", encoding="utf-8", newline="\n")
-        f.seek(position)
-        line = f.readline()
-        f.close()
+        with open(self.segment_path(name), "r", encoding="utf-8", newline="\n") as f:
+            f.seek(position)
+            line = f.readline()
         return line
 
     def choose_segment(self, line):
@@ -112,27 +110,25 @@ class Database:
         # keep only the last line of each key
         lines = {}
         for name in [older, newer]:
-            f = open(self.segment_path(name), "r", encoding="utf-8", newline="\n")
-            for line in f:
-                key = line.split(",", 1)[0]
-                if key in lines:
-                    del lines[key]
-                lines[key] = line
-            f.close()
+            with open(self.segment_path(name), "r", encoding="utf-8", newline="\n") as f:
+                for line in f:
+                    key = line.split(",", 1)[0]
+                    # delete first so the key moves to the end, the last line wins
+                    lines.pop(key, None)
+                    lines[key] = line
 
         new_name = self.make_name(self.first_number(older), self.last_number(newer))
 
         # 1. write everything in a temporary file and save it with fsync
         positions = {}
-        f = open(self.segment_path(new_name + ".tmp"), "w", encoding="utf-8", newline="\n")
-        for key in lines:
-            if includes_oldest and lines[key] == key + ",__DELETED__\n":
-                continue
-            positions[key] = f.tell()
-            f.write(lines[key])
-        f.flush()
-        os.fsync(f.fileno())
-        f.close()
+        with open(self.segment_path(new_name + ".tmp"), "w", encoding="utf-8", newline="\n") as f:
+            for key, line in lines.items():
+                if includes_oldest and line == key + ",__DELETED__\n":
+                    continue
+                positions[key] = f.tell()
+                f.write(line)
+            f.flush()
+            os.fsync(f.fileno())
 
         # 2. give it the range name
         os.replace(self.segment_path(new_name + ".tmp"), self.segment_path(new_name))
@@ -164,23 +160,21 @@ class Database:
 
     def read_segment(self, name):
         # newline="\n" so a line break is always 1 byte
-        f = open(self.segment_path(name), "r", encoding="utf-8", newline="\n")
-
-        # tell() does not work with "for line in f", so we use readline()
-        position = 0
-        line = f.readline()
-        while line != "":
-            line = line.rstrip("\n")
-            if "," in line:
-                key, value = line.split(",", 1)
-                if value == "__DELETED__":
-                    if key in self.index:
-                        del self.index[key]
-                else:
-                    self.index[key] = (name, position)
-            position = f.tell()
+        with open(self.segment_path(name), "r", encoding="utf-8", newline="\n") as f:
+            # tell() does not work with "for line in f", so we use readline()
+            position = 0
             line = f.readline()
-        f.close()
+            while line != "":
+                line = line.rstrip("\n")
+                if "," in line:
+                    key, value = line.split(",", 1)
+                    if value == "__DELETED__":
+                        if key in self.index:
+                            del self.index[key]
+                    else:
+                        self.index[key] = (name, position)
+                position = f.tell()
+                line = f.readline()
 
     def remove_half_written_line(self, name):
         # a line without "\n" at the end comes from a write that was cut,

@@ -1,6 +1,9 @@
 import os
+
 import pytest
+
 from mydb.database import Database
+
 
 # every test gets its own folder, the segments are saved inside
 @pytest.fixture
@@ -20,9 +23,8 @@ def segment_names(folder):
 
 
 def read_segment(folder, name):
-    f = open(os.path.join(folder, name), "r", encoding="utf-8", newline="\n")
-    contenido = f.read()
-    f.close()
+    with open(os.path.join(folder, name), "r", encoding="utf-8", newline="\n") as f:
+        contenido = f.read()
     return contenido
 
 
