@@ -1,5 +1,7 @@
 import os
 
+TOMBSTONE = "__DELETED__"
+
 
 class Database:
     def __init__(self, path="data", max_segment_size=1048576):
@@ -15,8 +17,13 @@ class Database:
             raise ValueError("Invalid key")
 
     def check_value(self, value):
-        if "\n" in value or value == "__DELETED__":
+        if "\n" in value or value == TOMBSTONE:
             raise ValueError("Invalid value")
+
+    def parse_line(self, line):
+        # only the first comma splits, the value can have more
+        parts = line.rstrip("\n").split(",", 1)
+        return parts[0], parts[1]
 
     def segment_path(self, name):
         return os.path.join(self.path, name)
@@ -123,7 +130,7 @@ class Database:
         positions = {}
         with open(self.segment_path(new_name + ".tmp"), "w", encoding="utf-8", newline="\n") as f:
             for key, line in lines.items():
-                if includes_oldest and line == key + ",__DELETED__\n":
+                if includes_oldest and line == key + "," + TOMBSTONE + "\n":
                     continue
                 positions[key] = f.tell()
                 f.write(line)
@@ -167,8 +174,8 @@ class Database:
             while line != "":
                 line = line.rstrip("\n")
                 if "," in line:
-                    key, value = line.split(",", 1)
-                    if value == "__DELETED__":
+                    key, value = self.parse_line(line)
+                    if value == TOMBSTONE:
                         if key in self.index:
                             del self.index[key]
                     else:
@@ -211,8 +218,7 @@ class Database:
         if key in self.index:
             name, position = self.index[key]
             line = self.read_line(name, position)
-            line = line.rstrip("\n")
-            result = line.split(",", 1)[1]
+            _, result = self.parse_line(line)
         return result
 
     def delete(self, key):
@@ -220,7 +226,7 @@ class Database:
 
         # the files are append-only, so we add a line that says it is deleted
         if key in self.index:
-            self.write_line(key + ",__DELETED__\n")
+            self.write_line(key + "," + TOMBSTONE + "\n")
             del self.index[key]
 
 
