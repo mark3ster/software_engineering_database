@@ -1,1 +1,1 @@
-# Hace que pytest añada la raíz del proyecto al path para poder importar `mydb`.
+# Makes pytest add the project root to the path so it can import mydb.
