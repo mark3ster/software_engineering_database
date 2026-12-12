@@ -146,6 +146,12 @@ We use **Scrum**, with short sprints. These are our answers to the four question
 
 Because the requirements change and we are only one small team, Scrum fits better than a plan that is fixed from the start. In every sprint we do a planning, a review and a retrospective. The Scrum roles (product owner, Scrum Master and developers) change in each delivery, and each person has a role that they did not have in E1.
 
+### Roles in E2
+
+* Product owner: Marcos Jiménez
+* Scrum Master: Lucas Carvalho
+* Developers: Daniel Cals and Andrea Ávila
+
 ## Points and velocity
 
 We count one sprint per delivery. The velocity is the points we finished in that sprint. The details are at the end of [backlog.md](backlog.md).
@@ -161,5 +167,5 @@ E2 is still open, so we update this table after the sprint review on 15 Dec.
 
 - Daniel Cals
 - Lucas Carvalho
-- Andrea Ávila (developer in E2)
+- Andrea Ávila
 - Marcos Jiménez
