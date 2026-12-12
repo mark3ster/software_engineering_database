@@ -30,6 +30,18 @@ Example: `fix: discard a half-written line`
 - Another person reviews the pull request. You do not merge your own.
 - Everyone reviews pull requests, not only one assigned person.
 
+## Review questions
+
+The person who reviews a pull request answers these five questions:
+
+1. Is the CI green?
+2. Does the new code have tests (Arrange-Act-Assert)?
+3. Do the commits follow Conventional Commits?
+4. Can you understand the change without asking the author?
+5. Does the pull request only do what the title says?
+
+If one answer is no, ask for changes and write which question it is.
+
 ## Run it on your computer
 
 Before you push, run these three commands:
