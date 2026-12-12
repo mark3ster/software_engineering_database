@@ -131,6 +131,10 @@ segment-000003.log (0)  +  segment-000004.log (0)   ->  segment-000003-000004.lo
 segment-000001-000002.log (1)  +  segment-000003-000004.log (1)  ->  segment-000001-000004.log (2)
 ```
 
+## Why version 2.0.0
+
+In version 1.0 the database was one file, and `Database` received the path of that file (`data.db` by default). Now it receives a folder (`data` by default) with the segment files inside. Code and data from 1.0 do not work without changes, so this is a major version.
+
 ## Team framework
 
 We use **Scrum**, with short sprints. These are our answers to the four questions:
@@ -141,6 +145,23 @@ We use **Scrum**, with short sprints. These are our answers to the four question
 * **Is there an external supervisor?** Yes, the professor checks the work in every delivery and gives us feedback.
 
 Because the requirements change and we are only one small team, Scrum fits better than a plan that is fixed from the start. In every sprint we do a planning, a review and a retrospective. The Scrum roles (product owner, Scrum Master and developers) change in each delivery, and each person has a role that they did not have in E1.
+
+### Roles in E2
+
+* Product owner: Marcos Jiménez
+* Scrum Master: Lucas Carvalho
+* Developers: Daniel Cals and Andrea Ávila
+
+## Points and velocity
+
+We count one sprint per delivery. The velocity is the points we finished in that sprint. The details are at the end of [backlog.md](backlog.md).
+
+| Delivery | Velocity |
+|----------|----------|
+| E1 (`v1.0`) | 17 pt |
+| E2 (`v2.0.0`) | 45 pt |
+
+E2 is still open, so we update this table after the sprint review on 15 Dec.
 
 ## Authors
 
