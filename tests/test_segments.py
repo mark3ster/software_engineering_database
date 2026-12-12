@@ -24,8 +24,8 @@ def segment_names(folder):
 
 def read_segment(folder, name):
     with open(os.path.join(folder, name), "r", encoding="utf-8", newline="\n") as f:
-        contenido = f.read()
-    return contenido
+        content = f.read()
+    return content
 
 
 # "a,1\n" is 4 bytes, so with a maximum of 8 bytes there are 2 lines in a segment
@@ -159,7 +159,7 @@ def test_delete_no_existent_key_does_not_open_new_segment(folder):
     db = Database(folder, max_segment_size=8)
     db.set("a", "1")
     db.set("b", "2")
-    db.delete("nada")
+    db.delete("nothing")
     assert segment_names(folder) == ["segment-000001.log"]
 
 

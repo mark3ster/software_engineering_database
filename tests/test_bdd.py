@@ -10,7 +10,7 @@ from mydb.database import Database
 def path(tmp_path):
     return str(tmp_path / "test.db")
 
-def test_set_y_get(path):
+def test_set_and_get(path):
     db = Database(path)
     db.set("theme", "dark")
     assert db.get("theme") == "dark"
@@ -20,12 +20,12 @@ def test_write_in_file(path):
     db = Database(path)
     db.set("theme", "dark")
     with open(os.path.join(path, "segment-000001.log"), "r", encoding="utf-8") as f:
-        contenido = f.read()
-    assert contenido == "theme,dark\n"
+        content = f.read()
+    assert content == "theme,dark\n"
 
 def test_get_no_existent_key(path):
     db = Database(path)
-    assert db.get("nada") is None
+    assert db.get("nothing") is None
 
 
 def test_overwrite_returns_last_value(path):
@@ -50,21 +50,21 @@ def test_save_and_open_again(path):
 def test_invalid_key_with_comma(path):
     db = Database(path)
     with pytest.raises(ValueError):
-        db.set("a,b", "valor")
+        db.set("a,b", "value")
     assert db.get("a,b") is None
 
 def test_invalid_key_with_empty_string(path):
     db = Database(path)
     with pytest.raises(ValueError):
-        db.set("", "valor")
+        db.set("", "value")
     assert db.get("") is None
 
 
 def test_invalid_value_with_line_break(path):
     db = Database(path)
     with pytest.raises(ValueError):
-        db.set("clave", "linea1\nlinea2")
-    assert db.get("clave") is None
+        db.set("key", "line1\nline2")
+    assert db.get("key") is None
 
 
 def test_invalid_delete_key_with_comma(path):
@@ -98,7 +98,7 @@ def test_set_after_delete(path):
 def test_delete_no_existent_key(path):
     db = Database(path)
     db.set("a", "1")
-    db.delete("otra")
+    db.delete("other")
     assert db.get("a") == "1"
 
 def test_key_with_leading_spaces(path):
@@ -138,14 +138,14 @@ def test_delete_adds_deleted_line(path):
     db.set("a", "1")
     db.delete("a")
     with open(os.path.join(path, "segment-000001.log"), "r", encoding="utf-8") as f:
-        contenido = f.read()
+        content = f.read()
     # the old line is still there
-    assert contenido == "a,1\na,__DELETED__\n"
+    assert content == "a,1\na,__DELETED__\n"
 
 
 def test_delete_no_existent_key_writes_nothing(path):
     db = Database(path)
-    db.delete("nada")
+    db.delete("nothing")
     assert not os.path.exists(path)
 
 
