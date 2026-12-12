@@ -161,5 +161,5 @@ E2 is still open, so we update this table after the sprint review on 15 Dec.
 
 - Daniel Cals
 - Lucas Carvalho
-- Andrea Ávila
+- Andrea Ávila (developer in E2)
 - Marcos Jiménez
