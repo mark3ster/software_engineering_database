@@ -190,7 +190,7 @@ The defects were not planned at the start of the sprint, but we estimated them w
 | CONTRIBUTING.md | 1 | done #53 |
 | TECH_DEBT.md | 1 | done #50 |
 | release-please setup | 2 | done #43 |
-| Points and roles in the README | 1 | not done |
+| Points and roles in the README | 1 | done |
 
 ## Points and velocity
 
