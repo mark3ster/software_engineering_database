@@ -161,8 +161,6 @@ We count one sprint per delivery. The velocity is the points we finished in that
 | E1 (`v1.0`) | 17 pt |
 | E2 (`v2.0.0`) | 45 pt |
 
-E2 is still open, so we update this table after the sprint review on 15 Dec.
-
 ## Authors
 
 - Daniel Cals
